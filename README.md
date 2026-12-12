@@ -1,6 +1,6 @@
 # Exact majority C-colourings of odd toroidal grids
 
-**Research preprint · v1.0.0 · 12 December 2026**
+**Research preprint · v1.0.0 · 12 December 2026** · [Download PDFs / 下载论文](https://github.com/ZoicYC/odd-tori-majority/releases/tag/v1.0.0)
 
 [English paper (PDF)](paper/odd-tori.pdf) · [中文论文及逐格图 (PDF)](paper/odd-tori-zh.pdf) · [Lean proof](OddTori.lean) · [Statement check](Specification.lean) · [Reproduction notes](VERIFICATION.md)
 
@@ -11,7 +11,7 @@ On a rectangular grid with opposite edges identified, partition all cells into n
 Let $5 \le m \le n$ be odd. Put $B=(m-1)(n-1)/4$ and $q=\lfloor(m-3)/12\rfloor$.
 
 $$
-M(m,n)=B+\max\{1,q\}, \qquad M_{\mathrm{loc}}(m,n)=B+q.
+M(m,n)=B+\max(1,q), \qquad M_{\mathrm{loc}}(m,n)=B+q.
 $$
 
 The second maximum requires **every part** to miss at least one row and at least one column. Missing lines need not be common to all parts.
