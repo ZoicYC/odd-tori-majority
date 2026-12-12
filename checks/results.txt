@@ -1,0 +1,191 @@
+SHA256 OddTori.lean 1c13e78888a47846fb7bd04aa2dabdfccc5d2a41f8e543d3dbcf0a213dfb837f
+SHA256 Specification.lean ad5637fbac587890080b89cd2007be6f9d231611c365efe36c7ae1dbe1e18da5
+SHA256 lean-toolchain 582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a
+SHA256 torus.py 641ce8f31b8dd0b2b683bd04c675d5aeb50fdfe8ea0cd66cd22f95a3ecf277fa
+SHA256 audit.py f741595a7b8c9a4b4a833ddb11483b75e87d103bb4caa6613f6f39610e82983b
+SHA256 checks/packing.py dc378e94b8730c7112193a63966c55a02077195477aa099aad4495f8710872bb
+SHA256 torus27.csv 3db846ebaf1fa677e6b2c94cce9d8f354558096cef3d66bf1dc006b94d101856
+SHA256 torus.html 901ff2f50472d01d14c29f308add7c8dca110aa65b17421554bcba0eaf5dd309
+SHA256 webcheck.cjs 39c9ea1dca1962ac7bcdd8ae401b7f2595116e811ffd376a7a4bc021ed0982a1
+
+$ python -B --version
+Python 3.13.17
+[exit 0]
+
+$ lean --version
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+[exit 0]
+
+$ lean -DwarningAsError=true -o OddTori.olean OddTori.lean
+def GridMax.Step : {n : Nat} → Fin n → Fin n → Prop :=
+fun {n : Nat} (i j : Fin n) => ↑i + 1 = ↑j ∨ ↑j + 1 = ↑i ∨ ↑i = 0 ∧ ↑j + 1 = n ∨ ↑j = 0 ∧ ↑i + 1 = n
+def GridMax.near : {m n : Nat} → GridMax.Pt m n → GridMax.Pt m n → Prop :=
+fun {m n : Nat} (p q : GridMax.Pt m n) =>
+  p.fst = q.fst ∧ GridMax.Step p.snd q.snd ∨ p.snd = q.snd ∧ GridMax.Step p.fst q.fst
+def GridMax.AllUsed : {m n k : Nat} → (GridMax.Pt m n → Fin k) → Prop :=
+fun {m n k : Nat} (f : GridMax.Pt m n → Fin k) => ∀ (i : Fin k), ∃ (p : GridMax.Pt m n), f p = i
+def GridMax.Majority : {m n k : Nat} → (GridMax.Pt m n → Fin k) → Prop :=
+fun {m n k : Nat} (f : GridMax.Pt m n → Fin k) =>
+  ∀ (p : GridMax.Pt m n),
+    ∃ (x : GridMax.Pt m n), ∃ (y : GridMax.Pt m n), f x = f p ∧ f y = f p ∧ GridMax.near p x ∧ GridMax.near p y ∧ x ≠ y
+def GridMax.value : Nat → Nat → Nat :=
+fun (m n : Nat) => m / 2 * (n / 2) + max 1 ((m - 3) / 12)
+def GridMax.StableCode : {m n k : Nat} → (GridMax.Pt m n → Fin k) → Prop :=
+fun {m n k : Nat} (f : GridMax.Pt m n → Fin k) =>
+  (∀ (a b : Fin k → Fin 2), GridMax.encode f a = GridMax.encode f b → a = b) ∧
+    ∀ (a : Fin k → Fin 2), GridMax.update (GridMax.encode f a) = GridMax.encode f a
+GridMax.exact_odd_tori {m n : Nat} (hm : 5 ≤ m) (le : m ≤ n) (om : m % 2 = 1) (on' : n % 2 = 1) :
+  (∃ (f : GridMax.Pt m n → Fin (GridMax.value m n)), GridMax.AllUsed f ∧ GridMax.Majority f) ∧
+    ∀ (k : Nat) (f : GridMax.Pt m n → Fin k), GridMax.AllUsed f → GridMax.Majority f → k ≤ GridMax.value m n
+GridMax.exact_local {m n : Nat} (hm : 5 ≤ m) (le : m ≤ n) (om : m % 2 = 1) (on' : n % 2 = 1) :
+  (∃ (f : GridMax.Pt m n → Fin (m / 2 * (n / 2) + (m - 3) / 12)),
+      GridMax.AllUsed f ∧ GridMax.Majority f ∧ GridMax.Local f) ∧
+    ∀ (k : Nat) (f : GridMax.Pt m n → Fin k),
+      GridMax.AllUsed f → GridMax.Majority f → GridMax.Local f → k ≤ m / 2 * (n / 2) + (m - 3) / 12
+GridMax.stable_iff {m n k : Nat} (f : GridMax.Pt m n → Fin k) : GridMax.EveryAssignment f ↔ GridMax.Majority f
+GridMax.code_iff {m n k : Nat} (f : GridMax.Pt m n → Fin k) :
+  GridMax.StableCode f ↔ GridMax.AllUsed f ∧ GridMax.Majority f
+GridMax.exact_bit_capacity {m n : Nat} (hm : 5 ≤ m) (le : m ≤ n) (om : m % 2 = 1) (on' : n % 2 = 1) :
+  (∃ (f : GridMax.Pt m n → Fin (GridMax.value m n)), GridMax.StableCode f) ∧
+    ∀ (k : Nat) (f : GridMax.Pt m n → Fin k), GridMax.StableCode f → k ≤ GridMax.value m n
+GridMax.improvement (m n : Nat) : 1 + m / 2 * (n / 2) < GridMax.value m n ↔ 27 ≤ m
+Torus27.exact_171 :
+  (∃ (f : GridMax.Pt 27 27 → Fin 171), GridMax.AllUsed f ∧ GridMax.Majority f) ∧
+    ∀ (k : Nat) (f : GridMax.Pt 27 27 → Fin k), GridMax.AllUsed f → GridMax.Majority f → k ≤ 171
+'GridMax.exact_odd_tori' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GridMax.exact_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GridMax.stable_iff' depends on axioms: [propext]
+'GridMax.exact_bit_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GridMax.improvement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Torus27.counterexample' does not depend on any axioms
+'Torus27.exact_171' depends on axioms: [propext, Classical.choice, Quot.sound]
+[exit 0]
+
+$ lean -DwarningAsError=true -o Specification.olean Specification.lean
+TorusSpec.exact {m n : Nat} (hm : 5 ≤ m) (le : m ≤ n) (om : m % 2 = 1) (on' : n % 2 = 1) :
+  TorusSpec.Feasible m n ((m - 1) * (n - 1) / 4 + max 1 ((m - 3) / 12)) ∧
+    ∀ (k : Nat), TorusSpec.Feasible m n k → k ≤ (m - 1) * (n - 1) / 4 + max 1 ((m - 3) / 12)
+'TorusSpec.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+[exit 0]
+
+$ leanchecker -v OddTori
+replaying OddTori
+[exit 0]
+
+$ leanchecker -v Specification
+replaying Specification
+[exit 0]
+
+$ leanchecker -v --fresh Specification
+replaying Specification with --fresh
+[exit 0]
+CSV: 171 labels, 729 cells, 5634 local bit assignments; all stable.
+
+$ python -B torus.py --check torus27.csv
+27 x 27: 729 vertices; 171 colours; theorem: 171
+class size -> number of classes: {4: 162, 9: 9}
+same-colour degree -> number of vertices: {2: 684, 3: 36, 4: 9}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 5 5 --local
+5 x 5: 25 vertices; 4 colours; theorem: 4
+class size -> number of classes: {4: 1, 6: 2, 9: 1}
+same-colour degree -> number of vertices: {2: 16, 3: 8, 4: 1}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 13 15
+13 x 15: 195 vertices; 43 colours; theorem: 43
+class size -> number of classes: {4: 42, 27: 1}
+same-colour degree -> number of vertices: {2: 194, 4: 1}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 15 15 --local
+15 x 15: 225 vertices; 50 colours; theorem: 50
+class size -> number of classes: {4: 45, 9: 5}
+same-colour degree -> number of vertices: {2: 200, 3: 20, 4: 5}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 25 25
+25 x 25: 625 vertices; 145 colours; theorem: 145
+class size -> number of classes: {4: 130, 6: 10, 9: 5}
+same-colour degree -> number of vertices: {2: 580, 3: 40, 4: 5}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 27 35
+27 x 35: 945 vertices; 223 colours; theorem: 223
+class size -> number of classes: {4: 210, 6: 4, 9: 9}
+same-colour degree -> number of vertices: {2: 892, 3: 44, 4: 9}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 39 39
+39 x 39: 1521 vertices; 364 colours; theorem: 364
+class size -> number of classes: {4: 351, 9: 13}
+same-colour degree -> number of vertices: {2: 1456, 3: 52, 4: 13}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 99 99
+99 x 99: 9801 vertices; 2409 colours; theorem: 2409
+class size -> number of classes: {4: 2376, 9: 33}
+same-colour degree -> number of vertices: {2: 9636, 3: 132, 4: 33}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B torus.py 1001 27
+1001 x 27: 27027 vertices; 6502 colours; theorem: 6502
+class size -> number of classes: {4: 6006, 6: 487, 9: 9}
+same-colour degree -> number of vertices: {2: 26008, 3: 1010, 4: 9}
+PASS: feasible and attains the stated formula
+[exit 0]
+
+$ python -B audit.py
+27 x 27 CSV, pointwise rule and block constructor agree: (171, {4: 162, 9: 9}, {2: 684, 3: 36, 4: 9})
+Negative control: a singleton label at (0,0) was rejected.
+Hole enumeration: 40320 normalized permutations -> slopes (2, 4, 5, 7).
+Optimal partitions at fixed coordinates, ignoring colour names: 324.
+Planar 5 x 6: 379787 nonempty admissible subsets; 12 exceptions, all 3 x 3.
+Exact cover 4 x 5: maximum 5; 0 candidate classes; 1 states.
+Exact cover 5 x 5: maximum 5; 35 candidate classes; 97 states.
+Exact cover 5 x 6: maximum 7; 0 candidate classes; 1 states.
+Exact cover 5 x 7: maximum 7; 327 candidate classes; 17639 states.
+Exact cover 6 x 7: maximum 10; 0 candidate classes; 1 states.
+Exact cover 7 x 7: maximum 10; 2415 candidate classes; 335065 states.
+Local=False: 6241 ordered dimensions through 81; 11009124 vertex checks.
+Local=True: 1521 ordered dimensions through 81; 2812329 vertex checks.
+PASS: all finite tests completed. See the mathematical proof for the general bound.
+[exit 0]
+
+$ python -B checks/packing.py
+Fine board: 40320 normalized permutations; surviving slopes: [2, 4, 5, 7]
+Fine board: 324 distinct unlabelled partitions on fixed coordinates.
+27x27 catalogue SHA-256: 84e1c576a3c40f384cea20c7f5049bbddf8e849f011286ee855981792e229132
+k=9: 27 boundary states; trace=36; 324 partitions including both phase choices.
+k=13: 156 boundary states; trace=52; 468 partitions including both phase choices.
+k=17: 935 boundary states; trace=102; 918 partitions including both phase choices.
+k=21: 5733 boundary states; trace=84; 756 partitions including both phase choices.
+k=25: 35700 boundary states; trace=200; 1800 partitions including both phase choices.
+[exit 0]
+
+$ node --version
+v24.18.0
+[exit 0]
+
+$ node webcheck.cjs
+Default board equals torus27.csv.
+27x27 catalogue SHA-256: 84e1c576a3c40f384cea20c7f5049bbddf8e849f011286ee855981792e229132
+27 x 27 -> 324 distinct partitions after canonical relabelling, all feasible.
+39 x 39 -> 468 distinct partitions after canonical relabelling, all feasible.
+51 x 51 -> 918 distinct partitions after canonical relabelling, all feasible.
+63 x 63 -> 756 distinct partitions after canonical relabelling, all feasible.
+75 x 75 -> 1800 distinct partitions after canonical relabelling, all feasible.
+Pass: 1521 default grids and the matching cross constructions; 2812329 vertices; 4266 listed optimal partitions at the five jump squares.
+SHA-256 torus.html 901ff2f50472d01d14c29f308add7c8dca110aa65b17421554bcba0eaf5dd309
+[exit 0]
+
+PASS: release checks completed. The counting theorem is not a Lean theorem.

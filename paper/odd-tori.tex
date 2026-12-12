@@ -1,0 +1,548 @@
+% Source of the English preprint. Build with two runs of LaTeX or with Tectonic.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=29mm,right=29mm,top=28mm,bottom=28mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Exact majority C-colourings of odd toroidal grids},
+  pdfauthor={ZoicYC (repository maintainer)},
+  pdfsubject={A research preprint on extremal graph partitions},
+  pdfkeywords={majority C-colouring, defensive alliance, toroidal grid, Lean 4}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\loc}{M_{\mathrm{loc}}}
+\newcommand{\repo}{\url{https://github.com/ZoicYC/odd-tori-majority}}
+\newcommand{\arX}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\DOI}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\up}{\mathsf U}
+\newcommand{\dn}{\mathsf D}
+\setlength{\emergencystretch}{1em}
+\setlength{\parindent}{1.25em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\makeatletter
+\def\ps@note{\let\@oddfoot\@empty\let\@evenfoot\@empty
+  \def\@oddhead{\small\itshape Majority \(C\)-colourings of odd toroidal grids\hfill\normalfont\small\thepage}
+  \let\@evenhead\@oddhead}
+\makeatother
+\pagestyle{note}
+\title{\vspace{-2.0em}\bfseries\Large Exact majority \(C\)-colourings of odd toroidal grids}
+\author{\normalsize Repository maintainer: \href{https://github.com/ZoicYC}{\textsf{ZoicYC}}}
+\date{\small 12 December 2026 \enspace$\cdot$\enspace Preprint v1.0.0 \enspace$\cdot$\enspace Not peer-reviewed}
+\begin{document}
+\maketitle
+\vspace{-1.4em}
+\begin{abstract}
+For odd integers \(m,n\) with \(5\le m\le n\), we determine the maximum number of nonempty parts
+in a partition of \(C_m\square C_n\) in which each vertex has at least
+two neighbours in its own part. The answer is
+\((m-1)(n-1)/4+\max\{1,\lfloor(m-3)/12\rfloor\}\).
+It first exceeds the value proposed in an earlier conjecture at
+\(27\times27\), and the discrepancy is unbounded.
+The proof combines an inequality for row and column parities with a
+packing on a smaller torus. We also count optimal partitions at the
+square jump points, obtaining 324 on the fixed \(27\times27\) grid.
+The two extremal formulae, but not the enumeration theorem, are formalized
+in Lean~4.
+\end{abstract}
+\noindent{\small\textbf{Keywords:} majority \(C\)-colouring; defensive alliance; Cartesian product; square packing.\\
+\textbf{2020 Mathematics Subject Classification:} 05C15, 05C76.}
+
+\section{Problem and main result}\label{sec:start}
+A \emph{majority \(C\)-colouring} partitions the vertices of a graph into
+nonempty parts such that each vertex has at least half of its neighbours
+in its own part \cite{definition}. For the Cartesian product
+\(T_{m,n}=C_m\square C_n\), \(m,n\ge 3\), take the vertex set
+\(\Z_m\times\Z_n\), with the first coordinate indexing rows. Two
+vertices are adjacent when they differ by \(\pm1\) in one coordinate
+and agree in the other, with arithmetic taken modulo the corresponding
+length. Each part must therefore induce minimum degree at least two.
+No connectivity or domination requirement is imposed. On this 4-regular
+graph the maximum number of parts is also the defensive \(0\)-alliance
+partition number, which here agrees with the defensive
+\((-1)\)-alliance partition number \cite{alliances,lu}.
+
+Write \(M(m,n)\) for the maximum number of parts and \(\loc(m,n)\) for
+the maximum with the additional requirement that \emph{each} part miss
+at least one row and at least one column. The missing lines may vary with
+the part. We call such a part \emph{local}.
+
+\begin{theorem}\label{thm:main}
+Let \(m,n\) be odd with \(5\le m\le n\). Put
+\(B=(m-1)(n-1)/4\) and \(q=\lfloor(m-3)/12\rfloor\). Then
+\begin{equation}\label{eq:main}
+\boxed{\quad M(m,n)=B+\max\{1,q\},\qquad \loc(m,n)=B+q.\quad}
+\end{equation}
+\end{theorem}
+
+\paragraph{Prior work.}
+As Lu \cite[p.~2]{lu} notes, the torus question also arose in
+Lachniet's thesis on alliance partitions \cite{thesis}.
+The torus clause of \cite[Conjecture~4, p.~23]{cart1} proposed
+\(1+\lfloor m/2\rfloor\lfloor n/2\rfloor\) for \(m,n\ge6\) with at least
+one length odd. That conjecture is absent from the second version
+\cite{cart2}. Lu \cite[Theorem~3, \S\S6--7]{lu} settled the mixed-parity
+case and several odd pairs, leaving the general odd case undetermined.
+The cylinder assertion in \cite{cart1} is separate; its failure was
+already shown in \cite[Theorem~2]{lu}.
+
+Within the odd-by-odd range of the original conjecture, the proposed value
+holds exactly when the shorter length is at most 25. The difference is
+\(\max\{0,q-1\}\). In particular \(M(27,27)=171\), not 170.
+Sections~\ref{sec:bound} and~\ref{sec:build} prove Theorem~\ref{thm:main}
+without relying on a classification theorem or a computer search.
+
+\section{Parity and upper bounds}\label{sec:bound}
+For a finite set \(S\) of vertices, let \(r(S)\) and \(c(S)\) count,
+respectively, the rows and columns containing an odd number of its
+vertices. Set
+\[
+D(S)=|S|-r(S)-c(S).
+\]
+For disjoint \(A,B\), the odd rows of their union form the symmetric
+difference of the two odd-row sets, and similarly for columns. Thus
+\begin{equation}\label{eq:super}
+D(A\cup B)\ge D(A)+D(B).
+\end{equation}
+If \(S\ne\varnothing\) is connected, it meets at most \(|S|+1\) rows
+and columns in total. Indeed, grow a spanning tree one vertex at a
+time. The first vertex uses two lines; every further vertex introduces
+at most one. In particular \(D(S)\ge-1\). Both observations hold in
+the square lattice and on the torus.
+
+\begin{lemma}[Parity inequality]\label{lem:planar}
+Let \(S\) be a finite nonempty connected vertex set in the ordinary
+square lattice, inducing minimum degree at least two. Then \(D(S)\ge4\),
+except for the filled \(3\times3\) square, where \(D(S)=3\). Consequently
+\begin{equation}\label{eq:weighted}
+4\le |S|-\tfrac23 r(S)-c(S).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Use strong induction on \(s=|S|\). Abbreviate \(r=r(S)\), \(c=c(S)\).
+Suppose first that no line contains exactly one point of \(S\).
+If \(h,w\) are the numbers of occupied rows and columns, then \(h,w\ge2\)
+and
+\[
+s\ge 2h+r,\qquad s\ge 2w+c,
+\]
+because each odd line contains at least three points. If \(h=2\), each
+occupied column contains two points, so \(c=0\) and \(D(S)\ge4\).
+The case \(w=2\) is symmetric. Otherwise \(h,w\ge3\) and
+\[
+D(S)\ge2h-c\ge2h-w,\qquad D(S)\ge2w-r\ge2w-h.
+\]
+Adding gives \(2D(S)\ge h+w\ge6\). If \(D(S)<4\), equality holds
+throughout, so \(h=w=r=c=3\). The nine points fill three rows and
+three columns. Connectivity makes the occupied coordinates consecutive.
+
+Now suppose, after transposing if necessary, that a row contains just
+one vertex \(v\) of \(S\). Both vertical neighbours of \(v\) belong to
+\(S\). Deleting \(v\) leaves exactly two components, one above and one
+below: the two sides have no edge between them, and each has only one
+edge to \(v\). A side of order \(a\) has internal degree sum at least
+\(2a-1\), hence at least \(2a\) by parity. Each side thus contains a cycle.
+
+Start \(P=\{v\}\). On each side move vertices of current internal degree
+less than two into \(P\), one at a time, until none remain. Each moved
+vertex has a neighbour in \(P\) by the original degree condition. No
+cycle can lose its first vertex, and removing leaves preserves connectivity.
+Two smaller nonempty connected sets \(A,B\) of minimum degree at least
+two remain, and \(P\) is connected. By \eqref{eq:super} and induction,
+\[
+D(S)\ge D(A)+D(B)+D(P)\ge 3+3-1=5.
+\]
+Finally the right side of \eqref{eq:weighted} is \(D(S)+r(S)/3\),
+and the exceptional square has \(r(S)=3\).
+\end{proof}
+
+\newpage
+\begin{lemma}[Column bound]\label{lem:column}
+On \(T_{m,n}\), where \(m\ge5\) and \(n\ge4\), suppose that a nonempty
+part \(U\) has minimum internal degree at least two and contains no
+entire row. Then \(|U|-c(U)\ge4\).
+\end{lemma}
+\begin{proof}
+This is a variant of the small-budget argument in \cite[Lemma~11]{lu}.
+For columns \(L_j\), we have
+\[
+|U|-c(U)=2\sum_j\floor{\frac{|U\cap L_j|}{2}}.
+\]
+If this is less than four, all columns contain at most one point of \(U\)
+except possibly one, which has at most three. Designate that column,
+or any column if there is no exception. Each point of \(U\) outside it
+has no vertical neighbour in \(U\), so both its horizontal neighbours
+belong to \(U\). Propagating in both directions up to the designated
+column fills its row, a contradiction. If \(U\) is confined to the
+designated column, at most three vertices of a cycle of length at least
+five would induce minimum degree two, also impossible.
+\end{proof}
+
+\begin{proof}[Upper bounds in Theorem~\ref{thm:main}]
+Take a maximizing partition into \(K\) parts. Each part is connected:
+splitting into components preserves every internal neighbour and
+preserves locality when required. Every row and every column has odd
+length, so
+\begin{equation}\label{eq:odd}
+\sum_S r(S)\ge m,\qquad \sum_S c(S)\ge n.
+\end{equation}
+
+\emph{All parts local.}
+For each part cut the torus along one row and one column that it misses.
+Deleting these lines leaves a product of paths, preserving all adjacencies
+of that part and both parity counts. Summing Lemma~\ref{lem:planar} gives
+\begin{equation}\label{eq:local}
+4K\le mn-\tfrac23 m-n=4B+(m-3)/3.
+\end{equation}
+Since \(B\) is integral, \(K\le B+q\).
+
+\emph{Some part is not local.}
+By symmetry, suppose \(S\) meets all \(m\) rows; this argument does not
+require \(m\le n\). If \(S\) meets \(w\) columns, connectivity gives
+\(|S|\ge m+w-1\), so \(|S|-c(S)\ge m-1\). Every other part misses
+at least one vertex in each row, and hence satisfies
+Lemma~\ref{lem:column}. Summing and using \eqref{eq:odd} yields
+\begin{equation}\label{eq:span}
+m-1+4(K-1)\le mn-n,\qquad K\le B+1.
+\end{equation}
+These two cases give the asserted upper bounds.
+\end{proof}
+
+\section{Matching constructions}\label{sec:build}
+The cross construction \cite[\S6]{lu} puts a full row together with a
+full column in one part and tiles the remaining even-by-even rectangle
+by \(2\times2\) squares. It gives \(B+1\) parts.
+
+For the local construction put \(k=4q+1\), so \(3k\le m\le n\).
+Partition each coordinate cycle into \(k\) consecutive intervals of odd
+length at least three: start with threes and put the even surplus into
+one interval. Their products form a cyclic \(k\times k\) array of coarse
+cells. All coarse coordinates are taken modulo \(k\).
+
+Mark the cell \((i,2i)\) in each row \(i\); every column also receives
+exactly one mark because \(k\) is odd. For each \(i\) and \(0\le t<q\),
+place a coarse square on
+\begin{equation}\label{eq:coarse}
+\{i,i+1\}\times\{2i+4t+3,2i+4t+4\}.
+\end{equation}
+In row \(i\), relative to its mark, the squares starting in row \(i-1\)
+cover offsets \(4t+1,4t+2\) and those starting in \(i\) cover
+\(4t+3,4t+4\). These cover each nonzero offset exactly once. If
+\(q=0\), there is a single marked cell and no coarse square.
+
+Each coarse square expands to a rectangle with two even side lengths.
+Tile it by \(2\times2\) squares. Each marked cell expands to an
+odd-by-odd rectangle of size \(h\times w\). Split each of its sides
+into one interval of length three and intervals of length two, taking
+the products as parts. This gives \((h-1)(w-1)/4\) parts in the marked
+cell. Every resulting part has side lengths two or three, hence is local
+and has at least one horizontal and one vertical internal neighbour at
+each vertex. Each row interval and column interval occurs in exactly
+one marked cell. Consequently,
+\begin{equation}\label{eq:cost}
+4K=mn-\sum_{\text{marks}}(h+w-1)=mn-m-n+k=4(B+q).
+\end{equation}
+This proves both lower bounds, completing Theorem~\ref{thm:main}.
+Writing the resulting array takes \(O(mn)\) operations.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{.47\linewidth}
+\centering\small
+\setlength{\arraycolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.04}
+\(\begin{array}{*{9}{c}}
+\bullet & Q & Q & A & A & R & R & B & B \\
+D & D & \bullet & A & A & C & C & B & B \\
+D & D & F & F & \bullet & C & C & E & E \\
+G & G & F & F & H & H & \bullet & E & E \\
+G & G & I & I & H & H & J & J & \bullet \\
+L & \bullet & I & I & K & K & J & J & L \\
+L & N & N & \bullet & K & K & M & M & L \\
+O & N & N & P & P & \bullet & M & M & O \\
+O & Q & Q & P & P & R & R & \bullet & O
+\end{array}\)
+\end{minipage}\hfill
+\begin{minipage}[c]{.49\linewidth}\small
+Each dot is one \(3\times3\) part. Each letter occupies a cyclic
+\(2\times2\) square of coarse cells, hence a \(6\times6\) square in
+the original grid. Subdivide each such square into nine parts of
+size \(2\times2\). Opposite edges are identified in both directions.
+The resulting number of parts is
+\[
+9+18\cdot9=\mathbf{171}.
+\]
+\end{minipage}
+\caption{The \(9\times9\) coarse array for \(T_{27,27}\). Letters label
+intermediate blocks, not final colours.}\label{fig:example}
+\end{figure}
+
+\paragraph{Other dimensions.}
+For completeness, if the shorter length is three, triangular fibres
+give \(mn/3\), optimal since every part contains a cycle. For lengths
+at least four the product is triangle-free, so every part has at least
+four vertices. This proves optimality of \(mn/4\) squares for even
+lengths. If \(m\ge5\) is odd and \(n\ge4\) is even, a full row plus
+squares gives \(1+(m-1)n/4\), as in \cite[Theorem~3]{lu}. A part
+containing a full row gives the same upper bound by area. If there is
+no such part, Lemma~\ref{lem:column} and odd column lengths give
+\(4K\le mn-n\).
+
+\section{Counting optimal partitions at the square jump points}\label{sec:count}
+
+\begin{theorem}\label{thm:count}
+Let \(q\ge2\), \(k=4q+1\) and \(N=3k\). The number of optimal partitions
+of \(T_{N,N}\), with coordinates fixed and ignoring colour names, is
+\begin{equation}\label{eq:count}
+18k\,\tau(q),
+\end{equation}
+where \(\tau(q)\) counts the positive divisors of \(q\). In particular
+there are 324 such partitions for \(N=27\).
+\end{theorem}
+We do not identify two partitions merely because one is obtained from
+the other by a translation, rotation or reflection. The proof has two
+steps: a rigidity argument on the fine grid and an elementary form of
+a classical packing classification on the coarse grid.
+
+\begin{lemma}[Rigidity and compression]\label{lem:compress}
+Under the assumptions of Theorem~\ref{thm:count}, an optimal partition
+uses only \(2\times2\) and \(3\times3\) squares. It is equivalent to a
+choice of one of three phases on each axis, followed by a packing of the
+\(k\times k\) coarse torus by \(2\times2\) squares leaving exactly one
+uncovered cell in each row and column.
+\end{lemma}
+\begin{proof}
+As \(q>1\), \eqref{eq:span} excludes a nonlocal part. Since \(N=12q+3\),
+there is no rounding loss in \eqref{eq:local}. Thus equality holds in
+both sums in \eqref{eq:odd} and in \eqref{eq:weighted} for each part.
+Transposing the entire argument preserves the bound, so every part
+satisfies \(D+r/3=D+c/3=4\). A part with \(D\ge4\) therefore has
+\(r=c=0\) and size four. Its lift after cutting is a four-cycle in the
+square lattice, hence a unit square with \(2\times2\) vertices. All other
+parts are \(3\times3\) squares by Lemma~\ref{lem:planar}.
+
+Exactly one large square meets each row and each column. Their projections
+partition each coordinate cycle into consecutive triples. There are three
+choices of the starts of the triples modulo three on each axis. For fixed
+phases every large square is one \emph{hole} in the coarse array, and
+the holes form a permutation of its columns.
+
+In each fine row the complement of the large square is an even path.
+Its pairing by adjacent vertices is forced, starting at an endpoint.
+It is the same in all three rows of a row band. In a nonhole coarse cell
+the three consecutive vertices of each fine row have exactly one external
+partner: the first triple after the hole pairs to the right, the second
+to the left, and so on. Thus these horizontal pairings induce a unique
+coarse horizontal matching. The vertical pairings work in the same way.
+
+In any nonhole cell, take the corner paired externally in both directions.
+The fine \(2\times2\) square containing that corner meets four coarse
+cells, none of them holes. Its opposite horizontal edge forces the same
+horizontal coarse pair in the other row, and its opposite vertical edge
+does the same in the other column. The two coarse matchings consequently
+partition all nonholes into \(2\times2\) coarse squares. Conversely, expand
+each coarse square to \(6\times6\) and tile it by nine small squares.
+The forced fine matchings show uniqueness; the number of parts is
+\(k+9k(k-1)/4=B+q\). The projections recover the two phases, so this
+correspondence counts each partition once.
+\end{proof}
+
+\begin{lemma}[Coarse packings]\label{lem:packing}
+Let \(k=4q+1\) with \(q\ge1\). In a packing of the \(k\times k\) torus by \(2\times2\) squares with one hole per row and column, the possible hole columns \(p_i\) are precisely
+\[
+p_i=b+\varepsilon\,2di\pmod{k},\qquad
+b\in\Z_k,\quad \varepsilon\in\{-1,1\},\quad d>0,\quad d\mid q.
+\]
+Each such sequence specifies exactly one packing.
+\end{lemma}
+
+This is the hole description of Baumert et al.~\cite{baumert}; see
+\cite[Lemma~9]{bhn}. Indeed, lower right corners of the squares form
+an independent set in the \emph{strong} square of \(C_k\). Its size
+\(k(k-1)/4\) is maximal by row parity. A cell is uncovered exactly when
+the \(2\times2\) window starting at it contains no such corner. For
+clarity we give a proof using the row pairings, so no external
+classification is needed.
+
+\begin{proof}
+The nonhole cells in each row form an even path. Its forced adjacent
+pairs, read in increasing order starting immediately after the hole,
+give a word \(W_i\) of length \(2q\). Write \(\up\) if a pair is joined
+to row \(i-1\), and \(\dn\) if joined to row \(i+1\). If \(a_i\) counts
+the \(\dn\)'s, then \(a_{i-1}+a_i=2q\); oddness of \(k\) implies
+\(a_i=q\) for all \(i\).
+
+Successive holes are distinct. Of the two directed distances from
+\(p_i\) to \(p_{i+1}\), exactly one is even. Call the step positive
+if the increasing distance is even. For a positive step translate the
+columns so that \(p_i=0\) and \(p_{i+1}=2e_i\).
+On the arc \(0,\ldots,2e_i\) the two forced pairings are
+\[
+(1,2),(3,4),\ldots,(2e_i-1,2e_i)
+\quad\text{and}\quad
+(0,1),(2,3),\ldots,(2e_i-2,2e_i-1).
+\]
+None of these pairs can be shared by the two rows. Thus \(W_i\) begins
+with \(e_i\) copies of \(\up\), while \(W_{i+1}\) ends with \(e_i\)
+copies of \(\dn\). A negative step, by reflection, would require its
+initial row word to end in \(\up\). Hence a positive step cannot be
+followed by a negative one. By cyclicity and reflection we may assume
+all steps positive.
+
+On the complementary arc the two forced pairings agree, and the letters
+must be interchanged: a pair joined downwards in row \(i\) is joined
+upwards in row \(i+1\), and conversely. With a bar denoting interchange,
+\[
+ W_i=\up^{e_i}V_i,\qquad W_{i+1}=\overline{V_i}\,\dn^{e_i}.
+\]
+Every word starts in \(\up\) and ends in \(\dn\). Since each word has
+\(q\) letters of each kind, \(V_i\) is nonempty. Its first letter must
+be \(\dn\), or \(W_{i+1}\) would start in \(\dn\). Its last letter is
+also \(\dn\). Thus \(e_i\) is the full first run length, and the list
+of run lengths rotates one place to the left at each step.
+
+Let \(r\) be the common number of runs. After \(r\) steps the list
+returns, and the sum of the first run lengths encountered is \(2q\).
+Consequently
+\begin{equation}\label{eq:rotate}
+ e_{i+r}=e_i,\qquad p_{i+r}=p_i+4q=p_i-1\pmod k.
+\end{equation}
+As \(i\mapsto p_i\) is a permutation, the map \(i\mapsto i+r\)
+is conjugate to the single cycle \(x\mapsto x-1\) on \(\Z_k\).
+The first identity in \eqref{eq:rotate} forces every \(e_i\) to equal
+some \(d\). All runs therefore have length \(d\), and \(d\mid q\)
+by counting the \(\up\)'s.
+
+Conversely, for \(s=2d\) the holes \(p_i=b+si\) form a permutation
+because \(\gcd(s,k)=1\). In each row split the offsets \(1,\ldots,4q\)
+from its hole into intervals of length \(2s\), possible since \(d\mid q\).
+The last \(s\) cells of each interval align with the first \(s\) cells
+of the corresponding interval one row below. Tile these strips by
+\(2\times2\) squares, using evenness of \(s\). Reflection gives the
+negative slope. The row and column matchings are forced by the holes,
+so the packing is unique.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:count}]
+The signed slopes are distinct modulo \(k\) since \(2d\le2q<k/2\).
+For a fixed slope the \(k\) intercepts are distinct, and the hole
+sequence determines both slope and intercept. Combining the two lemmas
+gives \(3^2\cdot k\cdot 2\tau(q)\) partitions. When \(q=2\), the slopes
+modulo nine are \(2,4,5,7\), giving \(9\cdot9\cdot4=324\).
+\end{proof}
+
+\section{An application and verification}\label{sec:application}
+Consider the binary majority update with ties preserving the old state
+\cite{majority}. A \emph{group-repetition code} uses a map \(f\) from
+vertices to \(K\) labels. Given bits \(b_1,\ldots,b_K\), the state of a
+vertex \(v\) is \(b_{f(v)}\).
+
+\begin{proposition}\label{prop:bits}
+The code represents all \(2^K\) messages distinctly and fixes every
+encoded grid under the update if and only if \(f\) uses every label
+and is a majority \(C\)-colouring. Thus the largest possible \(K\)
+in this model is \(M(m,n)\).
+\end{proposition}
+\begin{proof}
+Distinct messages are distinguishable exactly when every label occurs.
+Two agreeing neighbours suffice to preserve a bit, including a tie.
+Conversely, if a vertex has fewer than two neighbours of its label,
+assign that label 1 and all others 0. At the next step the vertex flips.
+\end{proof}
+This optimizes only the stated class of codes. It does not count all
+fixed points or assert that the code corrects arbitrary errors.
+
+In particular, the 171 groups in Figure~\ref{fig:example} store
+171 independent bits in this scheme. The cross construction stores
+170, so the improved partition doubles the number of representable
+stable messages on the same grid.
+
+\newpage
+\paragraph{Verification and scope.}
+The accompanying Lean~4.36.0 source uses only the standard library.
+\texttt{OddTori.lean} proves Theorem~\ref{thm:main},
+Proposition~\ref{prop:bits}, and the exact value 171, with a separate
+kernel computation of a concrete witness. \texttt{Specification.lean}
+checks the main statement again using four explicit modular offsets, a sum
+of four equality indicators and the displayed arithmetic formula.
+This is a translation of the specification, not a second proof of the
+bounds. Theorem~\ref{thm:count} is a mathematical proof outside the
+formalization.
+
+For \(N=27\), fixing the phases and a zero intercept leaves \(8!\)
+hole permutations. Testing the forced matchings directly on the fine
+grid leaves precisely four. A separate computation uses a state for
+each set of \(q\) disjoint adjacent column pairs crossing a coarse
+row boundary. Two consecutive states are compatible precisely when their
+covered columns are disjoint. This leaves one hole per row, hence also
+one per column by parity. If \(A\) is the compatibility matrix, then
+\(\operatorname{tr}(A^k)\) counts the packings with row indices fixed.
+For \(k=9\) there are 27 states and the trace is 36, before the nine
+phase choices. Neither computation is needed for the proof.
+
+\paragraph{Availability and disclosure.}
+The versioned sources, verification scripts and data are maintained at
+\begin{center}\repo\end{center}
+\noindent The mathematical arguments, manuscript and code were generated and
+checked by OpenAI Codex. The account on the title page identifies the repository
+maintainer. This preprint has not been peer-reviewed and makes no claim
+of verified bibliographic priority.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{definition}
+Cs.~Bujt\'as, M.~Dettlaff, H.~Furma\'nczyk and A.~Laskowska,
+\emph{Majority C-coloring of graphs}, \arX{2604.20752v1} (2026).
+
+\bibitem{alliances}
+I.~G.~Yero, S.~Bermudo, J.~A.~Rodr\'iguez-Vel\'azquez and J.~M.~Sigarreta,
+Partitioning a graph into defensive \(k\)-alliances,
+\emph{Acta Math. Sin. (Engl. Ser.)} \textbf{27} (2011), 73--82.
+\DOI{10.1007/s10114-011-9075-1}.
+
+\bibitem{lu}
+Z.~Lu,
+\emph{Exact majority C-colourings of balanced Hamming graphs and grids},
+\arX{2609.31674v1} (2026).
+
+\bibitem{thesis}
+J.~Lachniet,
+\href{https://dc.etsu.edu/etd/2080/}{\emph{Alliance Partitions in Graphs}},
+M.S. thesis, East Tennessee State University, 2007.
+Historical attribution via \cite[p.~2]{lu}.
+
+\bibitem{cart1}
+Cs.~Bujt\'as, M.~Dettlaff, H.~Furma\'nczyk and A.~Laskowska,
+\emph{Majority C-coloring in Cartesian products},
+\arX{2608.27669v1} (27 August 2026), Conjecture~4.
+
+\bibitem{cart2}
+Cs.~Bujt\'as, M.~Dettlaff, H.~Furma\'nczyk, A.~Laskowska and Zs.~Tuza,
+\emph{Majority C-coloring in Cartesian products},
+\arX{2608.27669v2} (17 September 2026).
+
+\bibitem{baumert}
+L.~D.~Baumert, R.~J.~McEliece, E.~Rodemich, H.~C.~Rumsey, Jr.,
+R.~Stanley and H.~Taylor, A combinatorial packing problem,
+\emph{SIAM--AMS Proceedings} \textbf{4} (1971), 97--108.
+For the form used here, see \cite[Lemma~9]{bhn}.
+
+\bibitem{bhn}
+T.~Bohman, R.~Holzman and V.~Natarajan,
+On the independence numbers of the cubes of odd cycles,
+\emph{Electron. J. Combin.} \textbf{20}(3) (2013), P10.
+\DOI{10.37236/2598}.
+
+\bibitem{majority}
+B.~G\"artner and A.~N.~Zehmakan,
+\emph{(Biased) Majority Rule Cellular Automata},
+\arX{1711.10920v1} (2017).
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>奇数环面 · 多数着色实验</title>
+<style>
+:root{--ink:#142f3d;--jade:#006861;--line:#cddcd9;--cool:#496675;--lite:#e5f3ed;--orange:#a54421;--warm:#fbe9d9;--paper:#fff;--back:#eff4f0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--back);font:15px/1.6 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1170px;padding:24px 30px;margin:auto}
+header,.strip,.switch,.pick,.pill,.legend,footer,.stat{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.strip,footer{justify-content:space-between}
+header{padding:0 0 18px}
+label{font-size:14px}
+.kicker{color:var(--jade);font-weight:700;font-size:12px;letter-spacing:1.8px}
+h1{font-size:clamp(24px,3.1vw,34px);letter-spacing:-.03em;line-height:1.25;margin:5px 0 0}
+h2{font-size:17px;line-height:1.4;margin:0}
+h3{font-size:15px;margin:0}
+p{margin:6px 0}
+strong,b,.mono,output,button{font-variant-numeric:tabular-nums}
+.mono{font-family:Consolas,ui-monospace,monospace}
+button,select{font-family:inherit;font-size:14px;line-height:1.3;color:var(--ink);cursor:pointer;background:white;border:1px solid #bdd0ca;border-radius:7px;padding:8px 13px;min-height:36px;transition:background .15s}
+button:hover,select:hover{background:#edf6f1}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #ffab57;outline-offset:3px}
+button.on,.primary{color:white;background:var(--jade);border-color:var(--jade)}
+button.on:hover,.primary:hover{background:#004e4c}
+select{padding:8px 10px;font-weight:650}
+.pick{gap:8px}
+.pick button{font-size:13px}
+.layout{display:grid;grid-template-columns:1.38fr 1fr;gap:18px;align-items:start}
+.panel{border-radius:14px;background:var(--paper);border:1px solid var(--line);padding:20px}
+.stack{display:grid;gap:14px}
+.switch{gap:3px;padding:3px;background:#edf3ef;border-radius:10px}
+.switch button{border:0;min-height:29px;padding:6px 12px;background:transparent;font-size:13px}
+.switch .on{background:#fff;color:var(--jade);box-shadow:0 1px 3px #082e3e1f;font-weight:700}
+.switch button.on:hover{background:white}
+#space{display:grid;place-items:center;margin:15px 0 10px;min-height:min(240px,45vw);background:#f2f6f3;overflow:hidden}
+canvas{display:block;cursor:crosshair;touch-action:manipulation;max-width:100%;height:auto;background:white}
+canvas:focus-visible{outline-offset:-3px}
+.legend{color:var(--cool);font-size:13px;gap:14px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--lite);border:1px solid #96b2b2}
+.hot{background:#ffdebd;border-color:#b16942}
+.selected{background:white;border:2px solid var(--orange)}
+.off{background:#f2f5ed}.one{background:#13595f;border-color:#13595f}
+.small{font-size:13px;color:var(--cool)}
+#cursor{margin-top:11px;padding:9px 10px;background:#f4f7f5;border-radius:8px;font-size:14px}
+#cursor b{color:var(--jade)}
+#big{font:700 clamp(36px,4.6vw,56px)/1.05 Georgia,serif;color:var(--jade)}
+.stat{align-items:baseline;gap:7px;margin:5px 0 13px}
+.stat .pill{margin-left:auto}
+.pill{padding:4px 8px;background:var(--lite);border-radius:5px;font-size:13px;font-weight:600;color:var(--jade)}
+.pill.more{background:var(--warm);color:var(--orange)}
+.math{font-size:clamp(13px,1.43vw,16px);background:#f0f5f2;padding:11px 12px;border-radius:8px}
+.math div:first-child{font:italic 18px/1.5 Georgia,serif}
+.math .small{font-size:13px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.summary div{font-size:12px;color:var(--cool);border-left:2px solid #a7ccc0;padding-left:10px}
+.summary strong{display:block;font-size:21px;font-weight:650;line-height:1.2;color:var(--ink)}
+#status{font-size:14px;color:var(--jade);font-weight:650}
+.chooser{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.chooser button{padding:7px 13px;font-size:16px}
+.chooser .strip{justify-content:start;gap:11px;margin:6px 0}
+#bits div{margin-top:11px;gap:7px}
+#bits button{font-size:13px;padding:7px 10px}
+#outcome{font-size:14px;padding:9px 11px;background:var(--lite);border-radius:7px;color:#00554d;margin:12px 0 0}
+footer{font-size:13px;color:var(--cool);padding:11px 0}
+footer button{font-size:13px;background:transparent}
+[hidden]{display:none!important}
+@media(max-width:860px){main{max-width:680px;padding:17px}.layout{grid-template-columns:1fr;gap:13px}.panel{padding:15px}.stack{gap:13px}.math{font-size:15px}.stat{margin-bottom:12px}header{gap:18px;padding-bottom:13px}select{padding:6px 7px}.pick{gap:6px}}
+@media(max-width:455px){main{padding:12px}.panel{padding:12px}.switch button{padding:6px 9px}h2{font-size:16px}.legend{gap:7px;font-size:12px}.pick button{padding:7px 9px}.small{font-size:12.5px}#cursor{font-size:13px}.math{font-size:14px}.stat .pill{font-size:12px}.math div:first-child{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="kicker">图的划分　/　交互验证</div><h1>奇数环面能分成几组？</h1><div style="margin-top:6px;color:var(--cool);font-size:14px">上下、左右分别相接。每个格子至少要有两个同组邻居。</div></div>
+  <div class="pick"><label for="rows">行</label><select id="rows"></select><span>×</span><label for="cols">列</label><select id="cols"></select>
+    <button id="reset">回到 27 × 27</button>
+  </div>
+</header>
+<div class="layout">
+  <section class="panel">
+    <div class="strip"><h2 id="title">27 × 27 环面</h2>
+      <div class="switch" role="group" aria-label="显示模式"><button class="on" id="groups" aria-pressed="true">分组</button><button id="memory" aria-pressed="false">比特</button></div>
+    </div>
+    <div id="space"><canvas tabindex="0" id="board" role="img" aria-describedby="usage cursor" aria-label="环面分组图，方向键移动，回车选择。">请使用支持 Canvas 的浏览器。</canvas></div>
+    <div id="legend" class="legend"></div>
+    <div id="cursor" aria-live="polite"></div>
+    <p class="small" id="usage">上下、左右分别相接。点击格子或用方向键查看四邻居。</p>
+  </section>
+  <aside class="stack">
+    <section class="panel">
+      <div class="kicker">最优值　/　双奇数定理</div>
+      <div class="stat"><strong id="big"></strong><b>组</b><span class="pill more" id="gain"></span></div>
+      <div class="math">
+        <div>M = B + max(1, q)</div>
+        <div id="calculation" class="mono"></div>
+        <div class="small" id="definition"></div>
+      </div>
+      <p id="summary" class="small"></p>
+      <div class="summary" id="counts"></div>
+      <div id="status"></div>
+      <div class="chooser"><div class="strip" style="justify-content:space-between"><h3 id="which"></h3><button id="compare" style="font-size:13px;padding:6px 10px;min-height:32px">对比十字构造</button></div><div class="small" id="recipe"></div></div>
+      <div class="chooser" id="chooser">
+        <h3>枚举最优划分</h3>
+        <div class="strip"><button id="prev" aria-label="上一种">←</button><output id="index"></output><button id="next" aria-label="下一种">→</button><span class="small" id="slope"></span></div>
+        <div class="small">固定坐标，忽略组名。计数证明见中文预印本第 4 节。</div>
+      </div>
+    </section>
+    <section class="panel" id="bits">
+      <h2>能保存几个独立比特？</h2>
+      <p id="explain"></p>
+      <p class="small">将一组的所有格子写入同一位。按四邻居多数同步更新，平票保持原值。点击「比特」后，点任意格子可翻转整组。</p>
+      <div class="pick"><button id="random">随机写入</button><button id="zero">全置 0</button><button id="step" class="primary">更新一步</button></div>
+      <p id="outcome" role="status"></p>
+    </section>
+  </aside>
+</div>
+<footer><span>离线演示 · 边长可选 5 至 81 的奇数。逐格检查验证构造，上界另见数学证明与 Lean 源码。</span><button id="save">导出分组 CSV</button></footer>
+<noscript>本页需要 JavaScript。也可直接阅读 paper/odd-tori-zh.pdf 中的构造和证明。</noscript>
+</main>
+<script id="math">
+'use strict';
+const mod=(a,n)=>(a%n+n)%n;
+const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
+function makeLayout(m,n,serial=0,forceCross=false) {
+  ensure([m,n].every(v=>Number.isInteger(v) && v>=5 && v%2===1),'边长应为至少 5 的奇数');
+  const a=Math.min(m,n), B=(m-1)*(n-1)/4, q=Math.floor((a-3)/12), k=4*q+1, M=B+Math.max(1,q);
+  const g=Array.from({length:m},()=>Array(n).fill(-1));
+  const cross=forceCross||q===0;
+  const special=!cross && q>1 && m===3*k && n===3*k;
+  const slopes=[];
+  if(special){for(let d=1;d<=q;d++)if(q%d===0)slopes.push(2*d,-2*d)}
+  const total=special?9*k*slopes.length:1;
+  serial=mod(serial,total);
+  const slope=special?slopes[serial%slopes.length]:2;
+  const intercept=special?Math.floor(serial/slopes.length)%k:0;
+  const phase=special?Math.floor(serial/(k*slopes.length)):0;
+  const ri=Math.floor(phase/3), cj=phase%3;
+  let K=0;
+  const sizes=[];
+  function put(x,y,h,w) {
+    for(let i=x;i<x+h;i++)for(let j=y;j<y+w;j++){
+      const u=i%m,v=j%n;
+      ensure(g[u][v]<0,'重复覆盖');
+      g[u][v]=K;
+    }
+    sizes[K++]=h*w;
+  }
+  function split(x,y,h,w){
+    for(let u=x;u<x+h;){
+      const dh=(x+h-u)%2?3:2;
+      for(let v=y;v<y+w;){
+        const dw=(y+w-v)%2?3:2;
+        put(u,v,dh,dw);
+        v+=dw;
+      }
+      u+=dh;
+    }
+  }
+  if(cross) {
+    for(let x=0;x<m;x++)g[x][0]=0;
+    g[0].fill(0);sizes[K++]=m+n-1;split(1,1,m-1,n-1);
+  } else {
+    const bands=(len,shift)=>Array.from({length:k},(_,i)=>[shift+(i===0?0:3*i+len-3*k),3+(i===0?len-3*k:0)]);
+    const R=bands(m,ri),C=bands(n,cj);
+    const s=Math.abs(slope);
+    for(let i=0;i<k;i++){
+      const hole=mod(slope*i+intercept,k);
+      const [x,h]=R[i], [y,w]=C[hole];
+      split(x,y,h,w);
+      for(let start=1;start<k;start+=2*s){
+        for(let t=0;t<s;t+=2){
+          const offset=start+s+t;
+          const j=mod(hole+(slope>0?offset:-offset-1),k);
+          split(x,C[j][0],h+R[(i+1)%k][1],C[j][1]+C[(j+1)%k][1]);
+        }
+      }
+    }
+  }
+  ensure(K===(cross?B+1:M),'组数不匹配');
+  const get=(i,j)=>g[mod(i,m)][mod(j,n)];
+  const ns=(i,j)=>[get(i-1,j),get(i+1,j),get(i,j-1),get(i,j+1)];
+  const count=(i,j)=>ns(i,j).filter(t=>t===g[i][j]).length;
+  const hist=[0,0,0,0,0],adj=sizes.map(()=>new Set());
+  const found=Array(K).fill(0), boxes=[];
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+    const label=g[i][j];
+    ensure(label>=0 && label<K,'格子未分配');found[label]++;
+    const d=count(i,j);
+    ensure(d>=2,'同组邻居不足两个');
+    hist[d]++;
+    for(const b of ns(i,j))if(b!==label)adj[label].add(b);
+    if(cross && !label)continue;
+    if((i===0||g[i-1][j]!==label) && (j===0||g[i][j-1]!==label)){
+      let h=1,w=1;
+      while(i+h<m && g[i+h][j]===label)h++;
+      while(j+w<n && g[i][j+w]===label)w++;
+      boxes.push({r:i+h/2,c:j+w/2,w,h,label});
+    }
+  }
+  ensure(found.every((z,t)=>z===sizes[t]&&z>0),'组大小不一致');
+  const colours=[];
+  for(let z=0;z<K;z++){
+    if(sizes[z]===9 && !cross){colours[z]=-1;continue}
+    const used=new Set(Array.from(adj[z],p=>colours[p]));let a=0;
+    while(used.has(a))a++;
+    colours[z]=a;
+  }
+  return {m,n,g,get,ns,count,sizes,hist,boxes,colours,K,M,B,q,k,total,serial,slope,intercept,ri,cj,cross};
+}
+function simulate(z,word) {
+  let changed=0;
+  for(let i=0;i<z.m;i++)for(let j=0;j<z.n;j++){
+    const old=word[z.g[i][j]];
+    const ones=z.ns(i,j).reduce((s,t)=>s+word[t],0);
+    const out=ones===2?old:Number(ones>2);
+    if(old!==out)changed++;
+  }
+  return changed;
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const board=$('board'), ctx=board.getContext('2d');
+const palette=['#e0f0ea','#f6f7f1','#dceaf1','#f4ead4','#e9e3f0','#d7eceb','#efe4dd','#eff1dd'];
+const directions=[[-1,0],[1,0],[0,-1],[0,1]];
+const names=['上','下','左','右'];
+let z,word,X=0,Y=0,memory=false;
+for(const id of ['rows','cols']){
+  for(let v=5;v<=81;v+=2)$(id).add(new Option(v,v));
+  $(id).value='27';
+  $(id).onchange=()=>load(0);
+}
+function line(x1,y1,x2,y2){
+  ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+}
+function render(){
+  if(!z)return;
+  const {m,n,g,get,sizes,colours,boxes}=z;
+  const U=Math.max(28,Math.round(1650/Math.max(m,n)));
+  const selected=g[X][Y];
+  board.width=U*n;board.height=U*m;
+  board.style.width='min(100%, '+(620*n/m)+'px)';
+  const css=board.getBoundingClientRect().width/n, light='#f2f5ed',dark='#13595f';
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+    const c=g[i][j];
+    ctx.fillStyle=memory?(word[c]?dark:light):(colours[c]<0?'#ffdebd':palette[colours[c]%palette.length]);
+    ctx.fillRect(j*U,i*U,U,U);
+  }
+  ctx.lineWidth=Math.max(1,0.022*U);ctx.strokeStyle=memory?'#a5b7b660':'#92aba5a0';
+  ctx.beginPath();
+  for(let i=1;i<m;i++)line(0,i*U,n*U,i*U);
+  for(let j=1;j<n;j++)line(j*U,0,j*U,m*U);
+  ctx.stroke();
+  for(const chosen of [false,true]){
+    ctx.beginPath();
+    for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+      const c=g[i][j];if(chosen && c!==selected)continue;
+      if(get(i-1,j)!==c)line(j*U,i*U,(j+1)*U,i*U);
+      if(get(i,j-1)!==c)line(j*U,i*U,j*U,(i+1)*U);
+      if((chosen||i===m-1)&&get(i+1,j)!==c)line(j*U,(i+1)*U,(j+1)*U,(i+1)*U);
+      if((chosen||j===n-1)&&get(i,j+1)!==c)line((j+1)*U,i*U,(j+1)*U,(i+1)*U);
+    }
+    ctx.strokeStyle=chosen?(memory?'#f68a42':'#b14417'):(memory?'#668a88':'#406364');
+    ctx.lineWidth=chosen?Math.max(4,0.115*U):Math.max(1.6,0.052*U);
+    ctx.stroke();
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  function labelAt(r,c,label,w,h){
+    const s=String(memory?word[label]:label);
+    const size=Math.min(memory?0.8:0.62, w*1.5/s.length, h*0.7)*U;
+    if(size/U*css<8.5)return;
+    ctx.font='600 '+size+'px system-ui, sans-serif';
+    ctx.fillStyle=memory?(word[label]?'white':dark):(!z.cross && sizes[label]===9?'#883d19':'#244652');
+    ctx.fillText(s,c*U,r*U);
+  }
+  for(const b of boxes)labelAt(b.r,b.c,b.label,b.w,b.h);
+  if(z.cross)labelAt(.5,.5,0,1,1);
+  ctx.lineWidth=Math.max(1,0.042*U);
+  ctx.strokeStyle=memory?'#ffa466':'#b14417';
+  ctx.strokeRect((Y+.08)*U,(X+.08)*U,.84*U,.84*U);
+  directions.forEach(([i,j],d)=>{
+    const a=mod(X+i,m),b=mod(Y+j,n);
+    const same=g[a][b]===selected;
+    if(!same)return;
+    ctx.beginPath();
+    ctx.arc((b+.5)*U,(a+.5)*U,Math.max(3,U*.13),0,2*Math.PI);
+    ctx.strokeStyle='white';ctx.lineWidth=Math.max(1,U*.047);
+    ctx.fillStyle='#bb521e';ctx.fill();ctx.stroke();
+  });
+  const same=z.ns(X,Y).map((b,d)=>b===selected?names[d]:'').filter(Boolean);
+  $('cursor').innerHTML='第 '+(X+1)+' 行，第 '+(Y+1)+' 列 · 组号 <b>'+selected+'</b> · '+sizes[selected]+' 格'+
+    (memory?' · 当前位 <b>'+word[selected]+'</b>':'')+'<br>同组邻居 <b>'+same.length+' / 4</b>（'+same.join('、')+'）';
+  board.setAttribute('aria-label',m+' 行 '+n+' 列环面图，用方向键查看格子。');
+}
+function mode(enable) {
+  memory=enable;
+  for(const id of ['memory','groups']){
+    const on=(id==='memory')===enable;
+    $(id).classList.toggle('on',on);
+    $(id).setAttribute('aria-pressed',String(on));
+  }
+  $('legend').innerHTML=memory?
+    '<span><i class="dot one"></i> 1</span><span><i class="dot off"></i> 0</span><span><i class="dot selected"></i> 选中组</span>':
+    '<span><i class="dot"></i> '+(!z.cross?'普通矩形':'十字与方块')+'</span>'+
+    (!z.cross?'<span><i class="dot hot"></i> 3 × 3 方块</span>':'')+'<span><i class="dot selected"></i> 选中组</span>';
+  $('usage').textContent='橙点标出同组邻居。'+(memory?'点击翻转整组；键盘用方向键和空格。':'点击或用方向键查看格子；数字是组号，小格会隐藏数字。');
+  render();
+}
+function report(prefix){
+  const changed=simulate(z,word);
+  $('outcome').textContent=prefix+'。'+z.m*z.n+' 格按多数规则更新，'+changed+' 格改变。';
+  ensure(changed===0,'已有格子翻转');
+}
+function load(serial,forceCross=false){
+  z=makeLayout(+$('rows').value,+$('cols').value,serial,forceCross);
+  const {m,n,M,K,B,q,k,serial:id,total,slope,intercept,ri,cj,cross}=z;
+  X=0;Y=0;
+  word=Array.from({length:K},(_,v)=>Number(((v+1)*37)%71<34));
+  $('big').textContent=M;
+  $('title').textContent=m+' × '+n+' 环面';
+  const diff=M-B-1;
+  $('gain').className='pill'+(diff?' more':'');
+  $('gain').textContent=diff?'比十字构造多 '+diff+' 组':'与十字构造同样多';
+  $('calculation').textContent='  = '+B+' + max(1, '+q+') = '+M;
+  $('definition').textContent='B = (行数 − 1)(列数 − 1) / 4，q 为 (短边 − 3) / 12 向下取整。';
+  const sizes={};z.sizes.forEach(s=>sizes[s]=(sizes[s]||0)+1);
+  $('summary').textContent='分组大小：'+Object.entries(sizes).map(([s,num])=>num+' 组各 '+s+' 格').join('，')+'。';
+  $('counts').innerHTML=[2,3,4].map(d=>'<div><strong>'+z.hist[d]+'</strong>'+d+' 个同组邻居</div>').join('');
+  $('status').textContent='✓ '+m*n+' 格全部通过：每格至少 2 个同组邻居。';
+  $('which').textContent=(cross?'十字构造':'分带构造')+' · '+K+' 组';
+  $('recipe').textContent=cross?'取一整行和一整列合为一组，其余全部切成 2 × 2 方块。':'将横、纵方向各切成 '+k+' 条奇数带。每条行带、列带各含一个标记格，再分割成小块。';
+  $('compare').hidden=q===0;
+  $('compare').textContent=cross?'切回分带构造':'对比十字构造';
+  $('chooser').hidden=total===1;
+  $('index').textContent='第 '+(id+1)+' / '+total+' 种';
+  $('slope').textContent='斜率 '+slope+'，截距 '+intercept+'，相位 ('+ri+', '+cj+')';
+  $('explain').innerHTML='当前划分可保存 <b>'+K+' 位</b>。全部 <b>2<sup>'+K+'</sup></b> 种写法都不会自行翻转。';
+  mode(false);report('已写入示例');
+}
+function atPointer(e){
+  const box=board.getBoundingClientRect();
+  const col=Math.min(z.n-1,Math.max(0,Math.floor((e.clientX-box.left)*z.n/box.width)));
+  const row=Math.min(z.m-1,Math.max(0,Math.floor((e.clientY-box.top)*z.m/box.height)));
+  if(row!==X || col!==Y){X=row;Y=col;render()}
+}
+function press(){
+  if(memory) {
+    const c=z.g[X][Y];word[c]^=1;
+    report('已翻转组 '+c);
+  }
+  render();
+}
+board.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons===0)atPointer(e)});
+board.addEventListener('click',e=>{atPointer(e);press()});
+board.addEventListener('keydown',e=>{
+  const dir=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key);
+  if(dir>=0){
+    e.preventDefault();X=mod(X+directions[dir][0],z.m);Y=mod(Y+directions[dir][1],z.n);render();
+  }else if(e.key===' '||e.key==='Enter'){e.preventDefault();press()}
+});
+$('reset').onclick=()=>{$('rows').value='27';$('cols').value='27';load(0)};
+$('compare').onclick=()=>load(0,!z.cross);
+$('next').onclick=()=>load(z.serial+1);
+$('prev').onclick=()=>load(z.serial-1);
+$('memory').onclick=()=>mode(true);
+$('groups').onclick=()=>mode(false);
+$('zero').onclick=()=>{word.fill(0);mode(true);report('已全置 0')};
+$('random').onclick=()=>{word=word.map(()=>Number(Math.random()>=.5));mode(true);report('已重新写入')};
+$('step').onclick=()=>{mode(true);report('已同步更新一步')};
+$('save').onclick=()=>{
+  const data=z.g.map(r=>r.join(',')).join('\n')+'\n';
+  const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='torus-'+z.m+'x'+z.n+'-'+(z.serial+1)+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+window.addEventListener('resize',render);
+load(0);
+</script>
+</body>
+</html>

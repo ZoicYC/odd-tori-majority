@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "For the mathematical result, cite the preprint and specify the version. ZoicYC is the repository maintainer."
+type: software
+title: "Odd tori: Lean proofs, witnesses and verification tools"
+authors:
+  - name: ZoicYC
+    website: "https://github.com/ZoicYC"
+version: "1.0.0"
+date-released: "2026-12-12"
+repository-code: "https://github.com/ZoicYC/odd-tori-majority"
+url: "https://github.com/ZoicYC/odd-tori-majority/tree/v1.0.0"
+keywords:
+  - majority C-colouring
+  - defensive alliances
+  - toroidal grids
+  - Lean 4
+preferred-citation:
+  type: unpublished
+  title: "Exact majority C-colourings of odd toroidal grids"
+  authors:
+    - name: ZoicYC
+      website: "https://github.com/ZoicYC"
+  year: 2026
+  version: "1.0.0"
+  url: "https://github.com/ZoicYC/odd-tori-majority/blob/v1.0.0/paper/odd-tori.pdf"
+  notes: "Research preprint. ZoicYC is the repository maintainer. AI-assisted, not peer-reviewed."

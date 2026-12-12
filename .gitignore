@@ -1,0 +1,24 @@
+# Lean build products
+.lake/
+*.olean
+*.olean.*
+*.ilean
+*.ir
+*.c.o
+
+# Typesetting
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.xdv
+*.fdb_latexmk
+*.fls
+
+# Local scratch
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db
